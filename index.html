@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vlajky sveta – Flag Test</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="card">
+    <header class="top">
+      <h1 id="title">Vlajky sveta</h1>
+      <div class="lang-switch" role="group" aria-label="Language">
+        <button type="button" data-lang="sk" class="lang-btn">SK</button>
+        <button type="button" data-lang="en" class="lang-btn">EN</button>
+      </div>
+    </header>
+
+    <!-- Úvodná obrazovka -->
+    <section id="screen-menu">
+      <p id="subtitle" class="muted"></p>
+      <label id="region-label" for="region"></label>
+      <select id="region"></select>
+      <label id="count-label" for="count"></label>
+      <select id="count"></select>
+      <button type="button" id="start" class="primary"></button>
+    </section>
+
+    <!-- Hra -->
+    <section id="screen-game" hidden>
+      <div class="stats">
+        <span id="progress"></span>
+        <span id="score"></span>
+      </div>
+      <div class="bar"><div id="bar-fill"></div></div>
+      <div class="flag-wrap">
+        <img id="flag" alt="">
+      </div>
+      <form id="answer-form" autocomplete="off">
+        <input id="answer" type="text" autocomplete="off" spellcheck="false">
+        <div class="row">
+          <button type="submit" id="check" class="primary"></button>
+          <button type="button" id="skip"></button>
+        </div>
+      </form>
+      <p id="feedback" aria-live="polite"></p>
+      <button type="button" id="quit" class="link"></button>
+    </section>
+
+    <!-- Výsledky -->
+    <section id="screen-result" hidden>
+      <h2 id="finished"></h2>
+      <p id="result-text" class="big"></p>
+      <h3 id="mistakes-title"></h3>
+      <ul id="mistakes"></ul>
+      <div class="row">
+        <button type="button" id="again" class="primary"></button>
+        <button type="button" id="menu"></button>
+      </div>
+    </section>
+  </main>
+
+  <script src="countries.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
