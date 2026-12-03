@@ -11,6 +11,7 @@ const UI = {
     check: "Skontrolovať",
     skip: "Preskočiť",
     quit: "Ukončiť hru",
+    next: "Ďalšia vlajka (Enter)",
     correct: "Správne! ✔",
     almost: "Takmer správne, uznávam. Píše sa:",
     wrong: "Nesprávne. Správne je:",
@@ -38,6 +39,7 @@ const UI = {
     check: "Check",
     skip: "Skip",
     quit: "Quit game",
+    next: "Next flag (Enter)",
     correct: "Correct! ✔",
     almost: "Close enough, accepted. It's spelled:",
     wrong: "Wrong. The answer is:",
@@ -122,6 +124,7 @@ function applyLang() {
   $("check").textContent = t.check;
   $("skip").textContent = t.skip;
   $("quit").textContent = t.quit;
+  $("next").textContent = t.next;
   $("finished").textContent = t.finished;
   $("again").textContent = t.again;
   $("menu").textContent = t.menu;
@@ -187,6 +190,7 @@ function showFlag() {
   $("answer").disabled = false;
   $("feedback").textContent = "";
   $("feedback").className = "";
+  $("next").hidden = true;
   updateStats();
   $("answer").focus();
   // prednačítanie ďalšej vlajky
@@ -217,25 +221,32 @@ function resolve(answer, skipped) {
 
   locked = true;
   $("answer").disabled = true;
-  let delay = 2200;
   if (verdict === "exact") {
     game.score++;
     feedback(t.correct, true);
-    delay = 800;
   } else if (verdict === "close") {
     game.score++;
     feedback(`${t.almost} ${name}`, true);
-    delay = 1600;
   } else {
     feedback(`${skipped ? t.skipped : t.wrong} ${name}`, false);
     game.mistakes.push({ country: c, answer: skipped ? "" : answer.trim() });
   }
   updateStats();
-  advanceTimer = setTimeout(next, delay);
+  if (verdict === "exact") {
+    // pri správnej odpovedi ide ďalej samo
+    advanceTimer = setTimeout(next, 1500);
+  } else {
+    // pri chybe počká, kým si to hráč pozrie a klikne / stlačí Enter
+    $("next").hidden = false;
+    $("next").focus();
+  }
 }
 
 function next() {
+  if (!locked) return;
   clearTimeout(advanceTimer);
+  locked = false;
+  $("next").hidden = true;
   game.index++;
   if (game.index >= game.pool.length) {
     $("bar-fill").style.width = "100%";
@@ -279,6 +290,7 @@ $("answer-form").addEventListener("submit", (e) => {
   resolve($("answer").value, false);
 });
 $("skip").addEventListener("click", () => resolve("", true));
+$("next").addEventListener("click", next);
 $("quit").addEventListener("click", () => {
   clearTimeout(advanceTimer);
   game.pool = game.pool.slice(0, game.index + (locked ? 1 : 0)); // len zodpovedané vlajky
@@ -289,7 +301,10 @@ $("again").addEventListener("click", startGame);
 $("menu").addEventListener("click", () => show("menu"));
 // Enter počas spätnej väzby preskočí čakanie
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Enter" && locked && !$("screen-game").hidden) next();
+  if (e.key === "Enter" && !e.repeat && locked && !$("screen-game").hidden && e.target.tagName !== "BUTTON") {
+    e.preventDefault();
+    next();
+  }
 });
 
 applyLang();

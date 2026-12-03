@@ -53,6 +53,7 @@ button:hover { filter: brightness(.96); }
 button.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
 button.link { background: none; border: 0; color: #6b7280; padding: 4px 0; text-decoration: underline; }
 #start { width: 100%; margin-top: 24px; }
+button.wide { width: 100%; margin-bottom: 8px; }
 
 .row { display: flex; gap: 8px; margin-top: 10px; }
 .row button { flex: 1; }
