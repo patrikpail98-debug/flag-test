@@ -54,6 +54,9 @@ button.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
 button.link { background: none; border: 0; color: #6b7280; padding: 4px 0; text-decoration: underline; }
 #start { width: 100%; margin-top: 24px; }
 button.wide { width: 100%; margin-bottom: 8px; }
+button.practice { background: #f59e0b; border-color: #f59e0b; color: #fff; font-weight: 600; }
+.practice-box { margin-top: 20px; padding-top: 16px; border-top: 1px solid #e5e7eb; }
+.small { font-size: .85rem; margin: 4px 0; }
 
 .row { display: flex; gap: 8px; margin-top: 10px; }
 .row button { flex: 1; }

@@ -12,6 +12,10 @@ const UI = {
     skip: "Preskočiť",
     quit: "Ukončiť hru",
     next: "Ďalšia vlajka (Enter)",
+    practice: (n) => `Precvičiť chybné vlajky (${n})`,
+    practiceHint: "Vlajka zmizne zo zoznamu, keď ju uhádneš správne.",
+    clearPractice: "Vymazať zoznam chýb",
+    retry: (n) => `Zopakovať chyby z tejto hry (${n})`,
     correct: "Správne! ✔",
     almost: "Takmer správne, uznávam. Píše sa:",
     wrong: "Nesprávne. Správne je:",
@@ -40,6 +44,10 @@ const UI = {
     skip: "Skip",
     quit: "Quit game",
     next: "Next flag (Enter)",
+    practice: (n) => `Practice missed flags (${n})`,
+    practiceHint: "A flag leaves the list once you get it right.",
+    clearPractice: "Clear missed list",
+    retry: (n) => `Retry this game's mistakes (${n})`,
     correct: "Correct! ✔",
     almost: "Close enough, accepted. It's spelled:",
     wrong: "Wrong. The answer is:",
@@ -70,6 +78,20 @@ const countries = COUNTRIES.map(([code, region, en, sk]) => ({
   region,
   names: { en: en.split("|"), sk: sk.split("|") },
 }));
+
+// --- Uložené chybné vlajky (zostanú aj po zatvorení stránky) ---
+function loadMistakes() {
+  try {
+    const codes = JSON.parse(localStorage.getItem("flag-mistakes") || "[]");
+    return new Set(codes.filter((c) => countries.some((x) => x.code === c)));
+  } catch {
+    return new Set();
+  }
+}
+const savedMistakes = loadMistakes();
+function saveMistakes() {
+  localStorage.setItem("flag-mistakes", JSON.stringify([...savedMistakes]));
+}
 
 // --- Porovnávanie odpovedí ---
 function normalize(s) {
@@ -125,6 +147,9 @@ function applyLang() {
   $("skip").textContent = t.skip;
   $("quit").textContent = t.quit;
   $("next").textContent = t.next;
+  $("practice-hint").textContent = t.practiceHint;
+  $("clear-practice").textContent = t.clearPractice;
+  updatePracticeButton();
   $("finished").textContent = t.finished;
   $("again").textContent = t.again;
   $("menu").textContent = t.menu;
@@ -172,11 +197,23 @@ function shuffle(arr) {
   return a;
 }
 
-function startGame() {
-  const region = $("region").value;
-  const count = Number($("count").value);
-  let pool = shuffle(region === "all" ? countries : countries.filter((c) => c.region === region));
-  if (count > 0) pool = pool.slice(0, count);
+function updatePracticeButton() {
+  const n = savedMistakes.size;
+  $("practice-box").hidden = n === 0;
+  $("practice").textContent = UI[lang].practice(n);
+}
+
+function startGame(customPool) {
+  let pool;
+  if (Array.isArray(customPool)) {
+    pool = shuffle(customPool);
+  } else {
+    const region = $("region").value;
+    const count = Number($("count").value);
+    pool = shuffle(region === "all" ? countries : countries.filter((c) => c.region === region));
+    if (count > 0) pool = pool.slice(0, count);
+  }
+  if (!pool.length) return;
   game = { pool, index: 0, score: 0, mistakes: [] };
   show("game");
   showFlag();
@@ -231,6 +268,9 @@ function resolve(answer, skipped) {
     feedback(`${skipped ? t.skipped : t.wrong} ${name}`, false);
     game.mistakes.push({ country: c, answer: skipped ? "" : answer.trim() });
   }
+  if (verdict) savedMistakes.delete(c.code);
+  else savedMistakes.add(c.code);
+  saveMistakes();
   updateStats();
   if (verdict === "exact") {
     // pri správnej odpovedi ide ďalej samo
@@ -261,6 +301,8 @@ function showResult() {
   show("result");
   $("result-text").textContent = t.result(game.score, game.pool.length);
   $("mistakes-title").textContent = game.mistakes.length ? t.mistakes : t.noMistakes;
+  $("retry").hidden = game.mistakes.length === 0;
+  $("retry").textContent = t.retry(game.mistakes.length);
   $("mistakes").innerHTML = "";
   for (const m of game.mistakes) {
     const li = document.createElement("li");
@@ -284,7 +326,16 @@ function showResult() {
 document.querySelectorAll(".lang-btn").forEach((b) =>
   b.addEventListener("click", () => setLang(b.dataset.lang))
 );
-$("start").addEventListener("click", startGame);
+$("start").addEventListener("click", () => startGame());
+$("practice").addEventListener("click", () =>
+  startGame(countries.filter((c) => savedMistakes.has(c.code)))
+);
+$("clear-practice").addEventListener("click", () => {
+  savedMistakes.clear();
+  saveMistakes();
+  updatePracticeButton();
+});
+$("retry").addEventListener("click", () => startGame(game.mistakes.map((m) => m.country)));
 $("answer-form").addEventListener("submit", (e) => {
   e.preventDefault();
   resolve($("answer").value, false);
@@ -297,8 +348,11 @@ $("quit").addEventListener("click", () => {
   locked = false;
   showResult();
 });
-$("again").addEventListener("click", startGame);
-$("menu").addEventListener("click", () => show("menu"));
+$("again").addEventListener("click", () => startGame());
+$("menu").addEventListener("click", () => {
+  updatePracticeButton();
+  show("menu");
+});
 // Enter počas spätnej väzby preskočí čakanie
 document.addEventListener("keydown", (e) => {
   if (e.key === "Enter" && !e.repeat && locked && !$("screen-game").hidden && e.target.tagName !== "BUTTON") {
