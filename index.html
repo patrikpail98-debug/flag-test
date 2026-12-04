@@ -29,6 +29,10 @@
         <p id="practice-hint" class="muted small"></p>
         <button type="button" id="clear-practice" class="link"></button>
       </div>
+      <div id="cats-box" class="practice-box" hidden>
+        <h3 id="cats-title"></h3>
+        <ul id="cats" class="cats"></ul>
+      </div>
     </section>
 
     <!-- Hra -->
@@ -60,6 +64,11 @@
       <h3 id="mistakes-title"></h3>
       <ul id="mistakes"></ul>
       <button type="button" id="retry" class="practice wide" hidden></button>
+      <div id="save-box" class="save-box" hidden>
+        <input id="cat-name" type="text" maxlength="40" autocomplete="off">
+        <button type="button" id="save-cat"></button>
+      </div>
+      <p id="save-msg" class="ok-text small"></p>
       <div class="row">
         <button type="button" id="again" class="primary"></button>
         <button type="button" id="menu"></button>

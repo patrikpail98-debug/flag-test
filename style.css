@@ -58,6 +58,20 @@ button.practice { background: #f59e0b; border-color: #f59e0b; color: #fff; font-
 .practice-box { margin-top: 20px; padding-top: 16px; border-top: 1px solid #e5e7eb; }
 .small { font-size: .85rem; margin: 4px 0; }
 
+.save-box { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 4px; padding: 10px; background: #f9fafb; border-radius: 10px; }
+.save-box input { width: 100%; }
+.save-box button { white-space: nowrap; }
+button:disabled, input:disabled { opacity: .55; cursor: default; }
+.ok-text { color: #059669; font-weight: 600; min-height: 1em; }
+
+.cats { list-style: none; padding: 0; margin: 0; }
+.cats li { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid #f3f4f6; }
+.cat-label { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.cat-label strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cats button { padding: 6px 12px; }
+button.danger { background: #fff; border-color: #fca5a5; color: #dc2626; }
+h3 { margin: 0 0 8px; }
+
 .row { display: flex; gap: 8px; margin-top: 10px; }
 .row button { flex: 1; }
 

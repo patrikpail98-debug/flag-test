@@ -5,7 +5,11 @@ const UI = {
     region: "Oblasť",
     count: "Počet vlajok",
     allFlags: "Všetky",
-    regions: { all: "Celý svet", europe: "Európa", asia: "Ázia", africa: "Afrika", americas: "Amerika", oceania: "Oceánia" },
+    regions: {
+      all: "Celý svet", europe: "Európa", asia: "Ázia", africa: "Afrika",
+      americas: "Amerika", north: "– Severná Amerika", central: "– Stredná Amerika a Karibik", south: "– Južná Amerika",
+      oceania: "Oceánia",
+    },
     start: "Začať hru",
     placeholder: "Napíš názov krajiny…",
     check: "Skontrolovať",
@@ -16,6 +20,15 @@ const UI = {
     practiceHint: "Vlajka zmizne zo zoznamu, keď ju uhádneš správne.",
     clearPractice: "Vymazať zoznam chýb",
     retry: (n) => `Zopakovať chyby z tejto hry (${n})`,
+    saveCat: "Uložiť chyby ako vlastnú kategóriu",
+    catName: "Názov kategórie",
+    catDefault: (d) => `Chyby ${d}`,
+    saved: (n) => `Uložené ako „${n}“. Nájdeš ju v menu.`,
+    myCats: "Moje kategórie",
+    play: "Hrať",
+    del: "Vymazať",
+    confirmDel: (n) => `Naozaj vymazať kategóriu „${n}“?`,
+    flagsN: (n) => `${n} ${n === 1 ? "vlajka" : n < 5 ? "vlajky" : "vlajok"}`,
     correct: "Správne! ✔",
     almost: "Takmer správne, uznávam. Píše sa:",
     wrong: "Nesprávne. Správne je:",
@@ -37,7 +50,11 @@ const UI = {
     region: "Region",
     count: "Number of flags",
     allFlags: "All",
-    regions: { all: "Whole world", europe: "Europe", asia: "Asia", africa: "Africa", americas: "Americas", oceania: "Oceania" },
+    regions: {
+      all: "Whole world", europe: "Europe", asia: "Asia", africa: "Africa",
+      americas: "Americas", north: "– North America", central: "– Central America & Caribbean", south: "– South America",
+      oceania: "Oceania",
+    },
     start: "Start game",
     placeholder: "Type the country name…",
     check: "Check",
@@ -48,6 +65,15 @@ const UI = {
     practiceHint: "A flag leaves the list once you get it right.",
     clearPractice: "Clear missed list",
     retry: (n) => `Retry this game's mistakes (${n})`,
+    saveCat: "Save mistakes as my own category",
+    catName: "Category name",
+    catDefault: (d) => `Mistakes ${d}`,
+    saved: (n) => `Saved as "${n}". You'll find it in the menu.`,
+    myCats: "My categories",
+    play: "Play",
+    del: "Delete",
+    confirmDel: (n) => `Really delete the category "${n}"?`,
+    flagsN: (n) => `${n} ${n === 1 ? "flag" : "flags"}`,
     correct: "Correct! ✔",
     almost: "Close enough, accepted. It's spelled:",
     wrong: "Wrong. The answer is:",
@@ -73,11 +99,37 @@ let game = null;
 let locked = false;
 let advanceTimer = null;
 
+// Rozdelenie Ameriky na časti
+const AMERICAS_SUB = {
+  north: ["ca", "us", "mx"],
+  central: ["bz", "cr", "sv", "gt", "hn", "ni", "pa", // Stredná Amerika
+            "ag", "bs", "bb", "cu", "dm", "do", "gd", "ht", "jm", "kn", "lc", "vc", "tt"], // Karibik
+  south: ["ar", "bo", "br", "cl", "co", "ec", "gy", "py", "pe", "sr", "uy", "ve"],
+};
+
 const countries = COUNTRIES.map(([code, region, en, sk]) => ({
   code,
   region,
+  sub: Object.keys(AMERICAS_SUB).find((k) => AMERICAS_SUB[k].includes(code)) || null,
   names: { en: en.split("|"), sk: sk.split("|") },
 }));
+
+function inRegion(c, key) {
+  return key === "all" || c.region === key || c.sub === key;
+}
+
+// --- Vlastné kategórie (uložené chyby z hier) ---
+function loadCategories() {
+  try {
+    return JSON.parse(localStorage.getItem("flag-categories") || "[]");
+  } catch {
+    return [];
+  }
+}
+let categories = loadCategories();
+function saveCategories() {
+  localStorage.setItem("flag-categories", JSON.stringify(categories));
+}
 
 // --- Uložené chybné vlajky (zostanú aj po zatvorení stránky) ---
 function loadMistakes() {
@@ -150,6 +202,10 @@ function applyLang() {
   $("practice-hint").textContent = t.practiceHint;
   $("clear-practice").textContent = t.clearPractice;
   updatePracticeButton();
+  renderCategories();
+  $("cats-title").textContent = t.myCats;
+  $("cat-name").placeholder = t.catName;
+  $("save-cat").textContent = t.saveCat;
   $("finished").textContent = t.finished;
   $("again").textContent = t.again;
   $("menu").textContent = t.menu;
@@ -158,7 +214,7 @@ function applyLang() {
   const region = $("region").value || "all";
   $("region").innerHTML = Object.entries(t.regions)
     .map(([k, v]) => {
-      const n = k === "all" ? countries.length : countries.filter((c) => c.region === k).length;
+      const n = countries.filter((c) => inRegion(c, k)).length;
       return `<option value="${k}">${v} (${n})</option>`;
     })
     .join("");
@@ -203,6 +259,67 @@ function updatePracticeButton() {
   $("practice").textContent = UI[lang].practice(n);
 }
 
+function renderCategories() {
+  const t = UI[lang];
+  $("cats-box").hidden = categories.length === 0;
+  $("cats").innerHTML = "";
+  for (const cat of categories) {
+    const li = document.createElement("li");
+    const label = document.createElement("span");
+    label.className = "cat-label";
+    const name = document.createElement("strong");
+    name.textContent = cat.name;
+    const count = document.createElement("span");
+    count.className = "muted small";
+    count.textContent = t.flagsN(cat.codes.length);
+    label.append(name, count);
+    const play = document.createElement("button");
+    play.type = "button";
+    play.className = "primary";
+    play.textContent = t.play;
+    play.addEventListener("click", () => startGame(countries.filter((c) => cat.codes.includes(c.code))));
+    const del = document.createElement("button");
+    del.type = "button";
+    del.className = "danger";
+    del.textContent = t.del;
+    del.addEventListener("click", () => {
+      if (!confirm(t.confirmDel(cat.name))) return;
+      categories = categories.filter((x) => x.id !== cat.id);
+      saveCategories();
+      renderCategories();
+    });
+    li.append(label, play, del);
+    $("cats").append(li);
+  }
+}
+
+function defaultCatName() {
+  const d = new Date();
+  const loc = lang === "sk" ? "sk-SK" : "en-GB";
+  const stamp = `${d.toLocaleDateString(loc, { day: "numeric", month: "numeric" })} ${d.toLocaleTimeString(loc, { hour: "2-digit", minute: "2-digit" })}`;
+  return UI[lang].catDefault(stamp);
+}
+
+function saveCategory() {
+  if (!game || !game.mistakes.length || game.catSaved) return;
+  const name = $("cat-name").value.trim() || defaultCatName();
+  const codes = [...new Set(game.mistakes.map((m) => m.country.code))];
+  categories.push({ id: Date.now().toString(36), name, codes });
+  saveCategories();
+  renderCategories();
+  game.catSaved = name;
+  showSaveState();
+}
+
+function showSaveState() {
+  const t = UI[lang];
+  const has = game.mistakes.length > 0;
+  $("save-box").hidden = !has;
+  $("save-cat").disabled = !!game.catSaved;
+  $("cat-name").disabled = !!game.catSaved;
+  $("save-msg").textContent = game.catSaved ? t.saved(game.catSaved) : "";
+}
+
 function startGame(customPool) {
   let pool;
   if (Array.isArray(customPool)) {
@@ -210,11 +327,12 @@ function startGame(customPool) {
   } else {
     const region = $("region").value;
     const count = Number($("count").value);
-    pool = shuffle(region === "all" ? countries : countries.filter((c) => c.region === region));
+    pool = shuffle(countries.filter((c) => inRegion(c, region)));
     if (count > 0) pool = pool.slice(0, count);
   }
   if (!pool.length) return;
-  game = { pool, index: 0, score: 0, mistakes: [] };
+  game = { pool, index: 0, score: 0, mistakes: [], replay: () => startGame(customPool) };
+  $("cat-name").value = "";
   show("game");
   showFlag();
 }
@@ -303,6 +421,7 @@ function showResult() {
   $("mistakes-title").textContent = game.mistakes.length ? t.mistakes : t.noMistakes;
   $("retry").hidden = game.mistakes.length === 0;
   $("retry").textContent = t.retry(game.mistakes.length);
+  showSaveState();
   $("mistakes").innerHTML = "";
   for (const m of game.mistakes) {
     const li = document.createElement("li");
@@ -348,7 +467,11 @@ $("quit").addEventListener("click", () => {
   locked = false;
   showResult();
 });
-$("again").addEventListener("click", () => startGame());
+$("again").addEventListener("click", () => game.replay());
+$("save-cat").addEventListener("click", saveCategory);
+$("cat-name").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") saveCategory();
+});
 $("menu").addEventListener("click", () => {
   updatePracticeButton();
   show("menu");
